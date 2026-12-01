@@ -57,6 +57,11 @@ public class AnkiReviewer : Window {
         keyfile = new KeyFile ();
         keyfile.load_from_file ( config_file , KeyFileFlags.KEEP_COMMENTS); // relative to shell?? ( internal realpath )
 
+        // Default to 2× card scrolling for long cards; preserve an existing user preference.
+        if (!keyfile.has_key ("General", "scroll_speed")) {
+            keyfile.set_double ("General", "scroll_speed", 2.0);
+        }
+
         // collection.anki2 collection.media collection.media.db2
         var collection_dir = keyfile.get_string ("General", "collection_dir");
         if ( !Path.is_absolute(collection_dir) ) {
