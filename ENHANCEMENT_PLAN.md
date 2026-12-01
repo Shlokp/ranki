@@ -16,13 +16,13 @@ Base: the working upstream Vala/GTK2/WebKitGTK application. All work stays on `p
 | Area | Planned work | Status |
 |---|---|---|
 | Card scrolling | Persistent 1×–5× speed preference; accelerated vertical touch swipes and wheel scrolling | Initial implementation committed; needs device testing |
-| Review controls | Undo using the Anki backend, suspend, retain bury | Initial implementation committed; needs build/device validation |
+| Review controls | Undo using the Anki backend, suspend, retain bury | Implemented in Vala using Anki collection/scheduler RPCs; needs build/device validation |
 | Review information | Queue counters and active-queue emphasis; preserve backend-derived intervals | Existing counters retained; improvements not started |
 | Card rendering | Improve responsive media sizing, horizontal overflow protection, code wrapping and preserve note CSS | Initial compatibility CSS committed; advanced MathJax work pending |
-| Long-card navigation | Page indicator and deliberate page-step navigation for very long cards | Touch scrolling improved; page-step indicator remains pending |
+| Long-card navigation | Page indicator and deliberate horizontal-flick page steps (~85% viewport) | Initial implementation committed; needs touch testing |
 | Focus timer | Optional 20-second countdown while viewing the question; never auto-reveals | Initial text countdown + setting committed; needs device validation |
-| E-ink behaviour | Manual/strategic full refresh and avoid flashing during normal review | Not implemented; requires verifying Kindle refresh command on firmware before wiring UI |
-| Sync and data safety | Background sync options, media-download choice, SQLite/WAL-safe shutdown/checkpointing | Not started |
+| E-ink behaviour | Manual full refresh button invokes Kindle `eips -f`; no automatic full refreshes | Initial implementation committed; verify command on device |
+| Sync and data safety | Background sync, media-download opt-in, retain Anki-managed database lifecycle | Media-download opt-in added; sync already runs off GTK thread. No direct SQLite/WAL manipulation added because the Anki backend owns the database lifecycle |
 
 ## Scrolling implementation notes
 
