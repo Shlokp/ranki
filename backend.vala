@@ -146,13 +146,13 @@ public class Backend : GLib.Object {
 
     }
 
-    public void sync_collection(Anki.Sync.SyncAuth a_sync_syncauth) throws Error {
+    public void sync_collection(Anki.Sync.SyncAuth a_sync_syncauth, bool sync_media = false) throws Error {
 
         debug("sync_collection %s", a_sync_syncauth.to_string() );
 
         var a_sync_synccollection_req = new Anki.Sync.SyncCollectionRequest() {
             auth = a_sync_syncauth,
-            sync_media = true
+            sync_media = sync_media
         };
         var a_sync_synccollection_res = new Anki.Sync.SyncCollectionResponse();
 
