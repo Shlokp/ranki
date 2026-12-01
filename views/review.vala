@@ -564,8 +564,10 @@ public class ReviewView : AppView {
             html_content += "    <style>#MathJax_Message { display: none; }</style>";            
         }
         html_content += "        <style>" + card_css + "</style>";
+        html_content += "        <style>html,body{max-width:100%;overflow-x:hidden;} img,svg,video{max-width:100%;height:auto;} pre,code{white-space:pre-wrap;word-wrap:break-word;} .card.kindle{max-width:100%;}</style>";
         html_content += "    </head>";
         html_content += "    <body>";
+        html_content += get_card_scroll_script ();
         html_content += "        <div class=\"card kindle\">" + card_answer_text + "</div>";
         html_content += "    </body>";
         html_content += "</html>";
