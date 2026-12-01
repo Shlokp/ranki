@@ -24,11 +24,41 @@ public class ReviewView : AppView {
                         </child>
 
                         <child>
+                        <object class="GtkLabel" id="focus_timer_lbl">
+                            <property name="label">20s</property>
+                            <property name="no_show_all">True</property>
+                        </object>
+                        <packing>
+                            <property name="expand">False</property>
+                        </packing>
+                        </child>
+
+                        <child>
+                        <object class="InkButton" id="undo_btn">
+                            <property name="label">Undo</property>
+                            <property name="no_show_all">True</property>
+                        </object>
+                        <packing>
+                            <property name="expand">False</property>
+                        </packing>
+                        </child>
+
+                        <child>
                         <object class="GtkLabel" id="_label_expander_1">                            
                             <property name="label"></property>
                         </object>
                         <packing>
                             <property name="expand">True</property>
+                        </packing>
+                        </child>
+
+                        <child>
+                        <object class="InkButton" id="suspend_btn">
+                            <property name="label">Suspend</property>
+                            <property name="no_show_all">True</property>
+                        </object>
+                        <packing>
+                            <property name="expand">False</property>
                         </packing>
                         </child>
 
@@ -140,6 +170,12 @@ public class ReviewView : AppView {
     private Label stats_lbl;
 
     private Button bury_btn;
+    private Button suspend_btn;
+    private Button undo_btn;
+    private Label focus_timer_lbl;
+    private uint focus_timer_source = 0;
+    private int focus_seconds_remaining = 20;
+    private bool undo_available = false;
     private Button again_btn;
     private Button hard_btn;
     private Button good_btn;
@@ -171,6 +207,14 @@ public class ReviewView : AppView {
 
         bury_btn = builder.get_object ("bury_btn") as Button;
         bury_btn.clicked.connect (() => bury_card());
+
+        suspend_btn = builder.get_object ("suspend_btn") as Button;
+        suspend_btn.clicked.connect (() => suspend_card());
+
+        undo_btn = builder.get_object ("undo_btn") as Button;
+        undo_btn.clicked.connect (() => undo_last_action());
+
+        focus_timer_lbl = builder.get_object ("focus_timer_lbl") as Label;
         
 
         card_content  = builder.get_object ("card_content") as WebView;
@@ -296,9 +340,40 @@ public class ReviewView : AppView {
 </script>";
     }
 
+    private void start_focus_timer() {
+        if (focus_timer_source != 0) {
+            Source.remove (focus_timer_source);
+            focus_timer_source = 0;
+        }
+        focus_seconds_remaining = 20;
+        focus_timer_lbl.set_text ("20s");
+        focus_timer_lbl.show();
+        focus_timer_source = Timeout.add_seconds (1, () => {
+            if (focus_seconds_remaining > 0) focus_seconds_remaining--;
+            focus_timer_lbl.set_text (@"$(focus_seconds_remaining)s");
+            if (focus_seconds_remaining <= 0) {
+                focus_timer_source = 0;
+                return false;
+            }
+            return true;
+        });
+    }
+
+    private void stop_focus_timer() {
+        if (focus_timer_source != 0) {
+            Source.remove (focus_timer_source);
+            focus_timer_source = 0;
+        }
+        focus_timer_lbl.hide();
+    }
+
     private void next_card() {
 
+        stop_focus_timer();
         bury_btn.hide();
+        suspend_btn.hide();
+        undo_btn.set_sensitive (undo_available);
+        if (undo_available) undo_btn.show(); else undo_btn.hide();
 
         stats_lbl.hide();
         again_btn.hide();
@@ -348,6 +423,8 @@ public class ReviewView : AppView {
         //  debug("rresp.question_nodes.length() %d", (int) rresp.question_nodes.length() );
 
         bury_btn.show();
+        suspend_btn.show();
+        start_focus_timer();
 
         card_content.show();
 
@@ -363,6 +440,7 @@ public class ReviewView : AppView {
             html_content += "    <style>#MathJax_Message { display: none; }</style>";
         }
         html_content += "        <style>" + card_css + "</style>";
+        html_content += "        <style>html,body{max-width:100%;overflow-x:hidden;} img,svg,video{max-width:100%;height:auto;} pre,code{white-space:pre-wrap;word-wrap:break-word;} .card.kindle{max-width:100%;}</style>";
         html_content += "    </head>";
         html_content += "    <body>";
         html_content += get_card_scroll_script ();
@@ -420,6 +498,7 @@ public class ReviewView : AppView {
 
         card_content.load_html_string (html_content, base_uri);
 
+        stop_focus_timer();
         again_btn.show();
         hard_btn.show();
         good_btn.show();
@@ -470,10 +549,42 @@ public class ReviewView : AppView {
         var op_changes = new Anki.Collection.OpChanges();
 
         backend.run_command(AnkiRpc.Scheduler.ANSWER_CARD, card_answer, op_changes);
+        undo_available = true;
 
         debug("op_changes %s", op_changes.to_string());
 
         next_card();
+    }
+
+    private void undo_last_action() {
+        if (!undo_available) return;
+        try {
+            var req = new Anki.Generic.Empty();
+            var resp = new Anki.Collection.OpChangesAfterUndo();
+            backend.run_command (AnkiRpc.Collection.UNDO, req, resp);
+            undo_available = false;
+            next_card();
+        } catch (Error e) {
+            warning ("Undo failed: %s", e.message);
+        }
+    }
+
+    private void suspend_card() {
+        if (queued_card == null) return;
+        var card_ids = new List<int64?> ();
+        card_ids.append (queued_card.card.id);
+        var req = new Anki.Scheduler.BuryOrSuspendCardsRequest() {
+            mode = Anki.Scheduler.BuryOrSuspendCardsRequest.Mode.SUSPEND,
+            card_ids = (owned) card_ids
+        };
+        var result = new Anki.Collection.OpChangesWithCount();
+        try {
+            backend.run_command (AnkiRpc.Scheduler.BURY_OR_SUSPEND_CARDS, req, result);
+            undo_available = true;
+            next_card();
+        } catch (Error e) {
+            warning ("Suspend failed: %s", e.message);
+        }
     }
 
     private void bury_card() {
@@ -494,6 +605,7 @@ public class ReviewView : AppView {
         var op_changes_count = new Anki.Collection.OpChangesWithCount();
 
         backend.run_command(AnkiRpc.Scheduler.BURY_OR_SUSPEND_CARDS, bury_req, op_changes_count);
+        undo_available = true;
 
         debug("op_changes %s", op_changes_count.to_string());
 
@@ -501,6 +613,7 @@ public class ReviewView : AppView {
     }
 
     ~ReviewView() {
+        stop_focus_timer();
         debug("destroying ReviewView");
     }
 }
