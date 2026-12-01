@@ -159,6 +159,7 @@ public class ReviewView : AppView {
 
     private NoodleSoupServer assets_server;
     private bool has_mathjax = false;
+    private double card_scroll_speed = 2.0;
 
     public int64 deck_id { get; construct; }
 
@@ -176,13 +177,13 @@ public class ReviewView : AppView {
 
         // Scale vertical wheel/touchpad scroll events inside the card WebView.
         // WebKitGTK 1.x does not expose a reliable GtkAdjustment for its internal page scroll.
-        double scroll_speed = 2.0;
         try {
-            scroll_speed = keyfile.get_double ("General", "scroll_speed");
+            card_scroll_speed = keyfile.get_double ("General", "scroll_speed");
         } catch (Error e) {
-            scroll_speed = 2.0;
+            card_scroll_speed = 2.0;
         }
-        scroll_speed = Math.max (1.0, Math.min (5.0, scroll_speed));
+        if (card_scroll_speed < 1.0) card_scroll_speed = 1.0;
+        if (card_scroll_speed > 5.0) card_scroll_speed = 5.0;
 
         card_content.scroll_event.connect ((event) => {
             double direction = 0.0;
@@ -195,7 +196,7 @@ public class ReviewView : AppView {
             }
 
             // Use a predictable pixel step so the multiplier is consistent across devices.
-            var pixels = (int) (80.0 * scroll_speed * direction);
+            var pixels = (int) (80.0 * card_scroll_speed * direction);
             card_content.execute_script ("window.scrollBy(0, " + pixels.to_string () + ");");
             return true;
         });
@@ -249,6 +250,50 @@ public class ReviewView : AppView {
 
         next_card();
 
+    }
+
+    private string get_card_scroll_script () {
+        return @"<script type='text/javascript'>
+(function () {
+    var speed = $(card_scroll_speed);
+    var startX = 0;
+    var startY = 0;
+    var lastY = 0;
+    var scrolling = false;
+
+    document.addEventListener('touchstart', function (event) {
+        if (!event.touches || event.touches.length !== 1) {
+            scrolling = false;
+            return;
+        }
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        lastY = startY;
+        scrolling = false;
+    }, false);
+
+    document.addEventListener('touchmove', function (event) {
+        if (!event.touches || event.touches.length !== 1) return;
+        var x = event.touches[0].clientX;
+        var y = event.touches[0].clientY;
+        var totalX = x - startX;
+        var totalY = y - startY;
+
+        if (!scrolling) {
+            if (Math.abs(totalY) < 6 || Math.abs(totalY) < Math.abs(totalX)) return;
+            scrolling = true;
+        }
+
+        if (event.preventDefault) event.preventDefault();
+        window.scrollBy(0, (lastY - y) * speed);
+        lastY = y;
+    }, false);
+
+    document.addEventListener('touchend', function () {
+        scrolling = false;
+    }, false);
+})();
+</script>";
     }
 
     private void next_card() {
@@ -320,6 +365,7 @@ public class ReviewView : AppView {
         html_content += "        <style>" + card_css + "</style>";
         html_content += "    </head>";
         html_content += "    <body>";
+        html_content += get_card_scroll_script ();
         html_content += "        <div class=\"card kindle\">" + card_question_text + "</div>";
         html_content += "    </body>";
         html_content += "</html>";
