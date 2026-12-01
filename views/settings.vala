@@ -156,6 +156,17 @@ public class SettingsView : AppView {
                         </child> 
 
                         <child>
+                            <object class="InkRowToggleButton" id="sync_media_toggle">
+                                <property name="label">Download media during sync</property>
+                                <property name="description">Off by default; saves time and Kindle storage.</property>
+                            </object>
+                            <packing>
+                                <property name="expand">False</property>
+                                <property name="fill">False</property>
+                            </packing>
+                        </child>
+
+                        <child>
                             <object class="InkRowToggleButton" id="focus_timer_toggle">
                                 <property name="label">20-second focus timer</property>
                                 <property name="description">Show a countdown while answering the front of each card.</property>
@@ -223,6 +234,7 @@ public class SettingsView : AppView {
     private InkRowHScale content_scale;
     private InkRowHScale scroll_speed;
     private InkRowToggleButton focus_timer_toggle;
+    private InkRowToggleButton sync_media_toggle;
     private Button download_mathjax_button;
     private Label label_notice;    
 
@@ -262,6 +274,7 @@ public class SettingsView : AppView {
         content_scale.upper = 5;
         content_scale.lower = 1;
 
+        sync_media_toggle = builder.get_object ("sync_media_toggle") as InkRowToggleButton;
         focus_timer_toggle = builder.get_object ("focus_timer_toggle") as InkRowToggleButton;
         scroll_speed = builder.get_object ("scroll_speed") as InkRowHScale;
         scroll_speed.upper = 5;
@@ -330,6 +343,10 @@ public class SettingsView : AppView {
         });
 
         bind_settings<bool> (keyfile, "General", "focus_timer", focus_timer_toggle, "active", () => {
+            do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
+        });
+
+        bind_settings<bool> (keyfile, "General", "sync_media", sync_media_toggle, "active", () => {
             do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
         });
 
