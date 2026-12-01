@@ -156,6 +156,18 @@ public class SettingsView : AppView {
                         </child> 
 
                         <child>
+                            <object class="InkRowHScale" id="scroll_speed">
+                                <property name="label">Card scroll speed</property>
+                                <property name="description">Increase vertical scrolling speed (1× to 5×).</property>
+                                <property name="digits">1</property>
+                            </object>
+                            <packing>
+                                <property name="expand">False</property>
+                                <property name="fill">False</property>
+                            </packing>
+                        </child>
+
+                        <child>
                             <object class="InkButton" id="download_mathjax">
                                 <property name="label">Download MathJax (35M)</property>                            
                             </object>
@@ -198,6 +210,7 @@ public class SettingsView : AppView {
     private Button login_button;
     private Button back_button;
     private InkRowHScale content_scale;
+    private InkRowHScale scroll_speed;
     private Button download_mathjax_button;
     private Label label_notice;    
 
@@ -236,6 +249,10 @@ public class SettingsView : AppView {
         content_scale  = builder.get_object ("content_scale") as InkRowHScale;
         content_scale.upper = 5;
         content_scale.lower = 1;
+
+        scroll_speed = builder.get_object ("scroll_speed") as InkRowHScale;
+        scroll_speed.upper = 5;
+        scroll_speed.lower = 1;
 
         download_mathjax_button = builder.get_object ("download_mathjax") as Button;
 
@@ -292,6 +309,10 @@ public class SettingsView : AppView {
         });        
 
         bind_settings<double> (keyfile, "General", "scale", content_scale, "value", () => { 
+            do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
+        });
+
+        bind_settings<double> (keyfile, "General", "scroll_speed", scroll_speed, "value", () => {
             do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
         });
 
