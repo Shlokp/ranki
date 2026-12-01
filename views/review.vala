@@ -176,6 +176,7 @@ public class ReviewView : AppView {
     private uint focus_timer_source = 0;
     private int focus_seconds_remaining = 20;
     private bool undo_available = false;
+    private bool focus_timer_enabled = true;
     private Button again_btn;
     private Button hard_btn;
     private Button good_btn;
@@ -215,6 +216,11 @@ public class ReviewView : AppView {
         undo_btn.clicked.connect (() => undo_last_action());
 
         focus_timer_lbl = builder.get_object ("focus_timer_lbl") as Label;
+        try {
+            focus_timer_enabled = keyfile.get_boolean ("General", "focus_timer");
+        } catch (Error e) {
+            focus_timer_enabled = true;
+        }
         
 
         card_content  = builder.get_object ("card_content") as WebView;
@@ -341,6 +347,10 @@ public class ReviewView : AppView {
     }
 
     private void start_focus_timer() {
+        if (!focus_timer_enabled) {
+            focus_timer_lbl.hide();
+            return;
+        }
         if (focus_timer_source != 0) {
             Source.remove (focus_timer_source);
             focus_timer_source = 0;
