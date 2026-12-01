@@ -53,6 +53,16 @@ public class ReviewView : AppView {
                         </child>
 
                         <child>
+                        <object class="InkButton" id="refresh_btn">
+                            <property name="label">Full refresh</property>
+                            <property name="no_show_all">True</property>
+                        </object>
+                        <packing>
+                            <property name="expand">False</property>
+                        </packing>
+                        </child>
+
+                        <child>
                         <object class="InkButton" id="suspend_btn">
                             <property name="label">Suspend</property>
                             <property name="no_show_all">True</property>
@@ -171,6 +181,7 @@ public class ReviewView : AppView {
 
     private Button bury_btn;
     private Button suspend_btn;
+    private Button refresh_btn;
     private Button undo_btn;
     private Label focus_timer_lbl;
     private uint focus_timer_source = 0;
@@ -208,6 +219,12 @@ public class ReviewView : AppView {
 
         bury_btn = builder.get_object ("bury_btn") as Button;
         bury_btn.clicked.connect (() => bury_card());
+
+        refresh_btn = builder.get_object ("refresh_btn") as Button;
+        refresh_btn.clicked.connect (() => {
+            try { Process.spawn_command_line_async ("eips -f"); }
+            catch (Error e) { warning ("Full refresh command failed: %s", e.message); }
+        });
 
         suspend_btn = builder.get_object ("suspend_btn") as Button;
         suspend_btn.clicked.connect (() => suspend_card());
@@ -310,6 +327,35 @@ public class ReviewView : AppView {
     var startY = 0;
     var lastY = 0;
     var scrolling = false;
+    var pageIndicator = null;
+
+    function updatePageIndicator() {
+        if (!document.body) return;
+        if (!pageIndicator) {
+            pageIndicator = document.createElement('div');
+            pageIndicator.style.position = 'fixed';
+            pageIndicator.style.top = '6px';
+            pageIndicator.style.right = '8px';
+            pageIndicator.style.padding = '2px 6px';
+            pageIndicator.style.border = '1px solid #777';
+            pageIndicator.style.backgroundColor = '#ffffff';
+            pageIndicator.style.color = '#000000';
+            pageIndicator.style.fontSize = '12px';
+            pageIndicator.style.zIndex = '9999';
+            pageIndicator.style.display = 'none';
+            document.body.appendChild(pageIndicator);
+        }
+        var viewport = document.documentElement.clientHeight || window.innerHeight || 1;
+        var height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+        var total = Math.max(1, Math.ceil(height / viewport));
+        var current = Math.min(total, Math.floor((window.pageYOffset || document.documentElement.scrollTop || 0) / viewport) + 1);
+        if (total > 1) {
+            pageIndicator.innerHTML = current + '/' + total;
+            pageIndicator.style.display = 'block';
+        } else {
+            pageIndicator.style.display = 'none';
+        }
+    }
 
     document.addEventListener('touchstart', function (event) {
         if (!event.touches || event.touches.length !== 1) {
@@ -339,9 +385,27 @@ public class ReviewView : AppView {
         lastY = y;
     }, false);
 
-    document.addEventListener('touchend', function () {
+    document.addEventListener('touchend', function (event) {
+        if (event.changedTouches && event.changedTouches.length) {
+            var endX = event.changedTouches[0].clientX;
+            var endY = event.changedTouches[0].clientY;
+            var dx = endX - startX;
+            var dy = endY - startY;
+            // A deliberate horizontal flick pages through very long cards by ~85% viewport.
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                if (event.preventDefault) event.preventDefault();
+                window.scrollBy(0, (dx < 0 ? 1 : -1) * (window.innerHeight || 600) * 0.85);
+            }
+        }
         scrolling = false;
+        window.setTimeout(updatePageIndicator, 80);
     }, false);
+
+    window.addEventListener('scroll', function () {
+        window.setTimeout(updatePageIndicator, 80);
+    }, false);
+    window.setTimeout(updatePageIndicator, 250);
+    window.setTimeout(updatePageIndicator, 1200);
 })();
 </script>";
     }
@@ -382,6 +446,7 @@ public class ReviewView : AppView {
         stop_focus_timer();
         bury_btn.hide();
         suspend_btn.hide();
+        refresh_btn.hide();
         undo_btn.set_sensitive (undo_available);
         if (undo_available) undo_btn.show(); else undo_btn.hide();
 
@@ -434,6 +499,7 @@ public class ReviewView : AppView {
 
         bury_btn.show();
         suspend_btn.show();
+        refresh_btn.show();
         start_focus_timer();
 
         card_content.show();
