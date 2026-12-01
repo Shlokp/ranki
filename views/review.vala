@@ -174,6 +174,32 @@ public class ReviewView : AppView {
 
         card_content  = builder.get_object ("card_content") as WebView;
 
+        // Scale vertical wheel/touchpad scroll events inside the card WebView.
+        // WebKitGTK 1.x does not expose a reliable GtkAdjustment for its internal page scroll.
+        double scroll_speed = 2.0;
+        try {
+            scroll_speed = keyfile.get_double ("General", "scroll_speed");
+        } catch (Error e) {
+            scroll_speed = 2.0;
+        }
+        scroll_speed = Math.max (1.0, Math.min (5.0, scroll_speed));
+
+        card_content.scroll_event.connect ((event) => {
+            double direction = 0.0;
+            if (event.direction == Gdk.ScrollDirection.UP) {
+                direction = -1.0;
+            } else if (event.direction == Gdk.ScrollDirection.DOWN) {
+                direction = 1.0;
+            } else {
+                return false;
+            }
+
+            // Use a predictable pixel step so the multiplier is consistent across devices.
+            var pixels = (int) (80.0 * scroll_speed * direction);
+            card_content.execute_script ("window.scrollBy(0, " + pixels.to_string () + ");");
+            return true;
+        });
+
         //  card_content.motion_notify_event.connect( () => {
         //      debug("motion_notify_event");
         //      return false;
