@@ -156,6 +156,17 @@ public class SettingsView : AppView {
                         </child> 
 
                         <child>
+                            <object class="InkRowToggleButton" id="focus_timer_toggle">
+                                <property name="label">20-second focus timer</property>
+                                <property name="description">Show a countdown while answering the front of each card.</property>
+                            </object>
+                            <packing>
+                                <property name="expand">False</property>
+                                <property name="fill">False</property>
+                            </packing>
+                        </child>
+
+                        <child>
                             <object class="InkRowHScale" id="scroll_speed">
                                 <property name="label">Card scroll speed</property>
                                 <property name="description">Increase vertical scrolling speed (1× to 5×).</property>
@@ -211,6 +222,7 @@ public class SettingsView : AppView {
     private Button back_button;
     private InkRowHScale content_scale;
     private InkRowHScale scroll_speed;
+    private InkRowToggleButton focus_timer_toggle;
     private Button download_mathjax_button;
     private Label label_notice;    
 
@@ -250,6 +262,7 @@ public class SettingsView : AppView {
         content_scale.upper = 5;
         content_scale.lower = 1;
 
+        focus_timer_toggle = builder.get_object ("focus_timer_toggle") as InkRowToggleButton;
         scroll_speed = builder.get_object ("scroll_speed") as InkRowHScale;
         scroll_speed.upper = 5;
         scroll_speed.lower = 1;
@@ -313,6 +326,10 @@ public class SettingsView : AppView {
         });
 
         bind_settings<double> (keyfile, "General", "scroll_speed", scroll_speed, "value", () => {
+            do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
+        });
+
+        bind_settings<bool> (keyfile, "General", "focus_timer", focus_timer_toggle, "active", () => {
             do_action(AnkiReviewer.AppViewActions.SAVE_SETTINGS);
         });
 
