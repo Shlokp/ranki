@@ -64,6 +64,9 @@ public class AnkiReviewer : Window {
         if (!keyfile.has_key ("General", "focus_timer")) {
             keyfile.set_boolean ("General", "focus_timer", true);
         }
+        if (!keyfile.has_key ("General", "sync_media")) {
+            keyfile.set_boolean ("General", "sync_media", false);
+        }
 
         // collection.anki2 collection.media collection.media.db2
         var collection_dir = keyfile.get_string ("General", "collection_dir");
