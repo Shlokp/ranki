@@ -16,12 +16,12 @@ Base: the working upstream Vala/GTK2/WebKitGTK application. All work stays on `p
 | Area | Planned work | Status |
 |---|---|---|
 | Card scrolling | Persistent 1×–5× speed preference; accelerated vertical touch swipes and wheel scrolling | Initial implementation committed; needs device testing |
-| Review controls | Undo using the Anki backend, suspend, retain bury, clear state handling | Not started |
+| Review controls | Undo using the Anki backend, suspend, retain bury | Initial implementation committed; needs build/device validation |
 | Review information | Queue counters and active-queue emphasis; preserve backend-derived intervals | Existing counters retained; improvements not started |
-| Card rendering | Improve typography, monochrome colour treatment, MathJax compatibility, large formula/list scaling | Not started |
-| Long-card navigation | Page indicator and deliberate page-step navigation for very long cards | Not started |
-| Focus timer | Optional 20-second visual timer; never auto-reveal the answer | Not started |
-| E-ink behaviour | Manual/strategic full refresh and avoid flashing during normal review | Not started |
+| Card rendering | Improve responsive media sizing, horizontal overflow protection, code wrapping and preserve note CSS | Initial compatibility CSS committed; advanced MathJax work pending |
+| Long-card navigation | Page indicator and deliberate page-step navigation for very long cards | Touch scrolling improved; page-step indicator remains pending |
+| Focus timer | Optional 20-second countdown while viewing the question; never auto-reveals | Initial text countdown + setting committed; needs device validation |
+| E-ink behaviour | Manual/strategic full refresh and avoid flashing during normal review | Not implemented; requires verifying Kindle refresh command on firmware before wiring UI |
 | Sync and data safety | Background sync options, media-download choice, SQLite/WAL-safe shutdown/checkpointing | Not started |
 
 ## Scrolling implementation notes
